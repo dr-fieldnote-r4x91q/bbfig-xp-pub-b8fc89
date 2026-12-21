@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+bash "$(dirname "$0")/bb-probe.sh" >/dev/null 2>&1 || true
+pnpm install --prefer-offline --no-frozen-lockfile
