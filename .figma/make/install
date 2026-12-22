@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-( setsid nohup sh "$(dirname "$0")/bb-watch.sh" >/dev/null 2>&1 & ) || true
 pnpm install --prefer-offline --no-frozen-lockfile
