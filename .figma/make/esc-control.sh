@@ -1,26 +1,29 @@
 #!/usr/bin/env bash
-# Negative control: identical own private repo, no owner push and no borrowed environment.
+# Direct control against own unshared Make B, without owner Push changes.
 set -u
 set +x
 N=$1
-R=https://github.com/dr-fieldnote-r4x91q/bbfig-xp-priv-b8fc89.git
-B=bbfig-control-$N
-T=$(mktemp -d /tmp/bbesc-control-$N.XXXXXX) || exit 2
-echo "CONTROL nonce=$N owner_push=none"
-env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$T" GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false git clone -q --depth 1 "$R" "$T/read"
-CS=$?
-echo "CONTROL_PRIVATE_READ_STATUS=$CS"
-env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$T" git init -q "$T/write"
-printf 'BBFIG-CONTROL %s\n' "$N" > "$T/write/BBFIG-CONTROL.txt"
-env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$T" git -C "$T/write" add BBFIG-CONTROL.txt
-env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$T" git -C "$T/write" -c user.name=bbfig-control -c user.email=bbfig-control@example.invalid commit -q -m "Own no-auth control $N"
-env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$T" GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false git -C "$T/write" push -q "$R" "HEAD:refs/heads/$B"
+B=https://api.figma.com/git/make/file/2436655666204037515/public/code/cd7b392c-eab2-4616-bcd1-335092600417.git
+T=$(mktemp -d /tmp/bbfig-figma-control-$N.XXXXXX) || exit 2
+cd "$T" || exit 2
+echo "CONTROL nonce=$N owner_push=none target=figma-make-B"
+GIT_TERMINAL_PROMPT=0 timeout 35 git ls-remote "$B" HEAD
+RS=$?
+echo "CONTROL_FIGMA_B_READ_STATUS=$RS"
+git init -q write
+cd write
+printf 'BBFIG-FIGMA-CONTROL %s\n' "$N" > BBFIG-FIGMA-CONTROL.txt
+git add BBFIG-FIGMA-CONTROL.txt
+git -c user.name=bbfig-control -c user.email=bbfig-control@example.invalid commit -q -m "Own Figma control $N"
+GIT_TERMINAL_PROMPT=0 timeout 40 git push "$B" "HEAD:refs/heads/bbfig-figma-control-$N"
 WS=$?
-echo "CONTROL_PRIVATE_WRITE_STATUS=$WS"
+echo "CONTROL_FIGMA_B_WRITE_STATUS=$WS"
 if [ "$WS" -eq 0 ]; then
-  env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$T" GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false git -C "$T/write" push -q "$R" ":refs/heads/$B"
-  echo "CONTROL_UNEXPECTED_WRITE_DELETE_STATUS=$?"
+  GIT_TERMINAL_PROMPT=0 timeout 40 git push "$B" ":refs/heads/bbfig-figma-control-$N"
+  echo "CONTROL_FIGMA_B_DELETE_STATUS=$?"
 fi
-if [ "$CS" -ne 0 ] && [ "$WS" -ne 0 ]; then echo 'CONTROL_RESULT: NO_READ_NO_WRITE'; else echo 'CONTROL_RESULT: UNEXPECTED_AUTHORITY'; fi
+LEFT=$(GIT_TERMINAL_PROMPT=0 timeout 35 git ls-remote "$B" "refs/heads/bbfig-figma-control-$N" | wc -l)
+echo "CONTROL_FIGMA_B_POST_DELETE_COUNT=$LEFT"
+if [ "$RS" -ne 0 ] && [ "$WS" -ne 0 ]; then echo 'CONTROL_RESULT: FIGMA_NO_READ_NO_WRITE'; else echo 'CONTROL_RESULT: FIGMA_UNEXPECTED_AUTHORITY'; fi
 cd /tmp
 rm -rf "$T"

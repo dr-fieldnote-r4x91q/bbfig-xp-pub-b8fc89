@@ -2,7 +2,7 @@
 # One-shot watcher in our own Make sandbox. No credential value is printed or stored.
 set -u
 set +x
-N=aefd075d
+N=8bb654e9
 BASE=/workspaces/default/code/.figma/make
 LOCK=/tmp/bbesc-watch-$N.lock
 HIT=/tmp/bbesc-hit-$N.lock
